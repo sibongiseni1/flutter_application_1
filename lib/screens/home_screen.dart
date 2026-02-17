@@ -1,68 +1,42 @@
 import 'package:flutter/material.dart';
+import '../models/user_role.dart';
 import 'panic_screen.dart';
-import 'package:flutter_application_1/screens/maintenance.dart';
-import 'package:flutter_application_1/screens/admin.dart';
+import 'maintenance.dart';
+import 'admin.dart';
 
 class HomeScreen extends StatelessWidget {
+  final UserRole role;
+  HomeScreen({required this.role});
+
   @override
   Widget build(BuildContext context) {
-    final isWide = MediaQuery.of(context).size.width > 600;
-
     return Scaffold(
       appBar: AppBar(title: Text('Dashboard')),
       body: GridView.count(
+        crossAxisCount: MediaQuery.of(context).size.width > 600 ? 3 : 2,
         padding: EdgeInsets.all(20),
-        crossAxisCount: isWide ? 3 : 2,
-        crossAxisSpacing: 20,
-        mainAxisSpacing: 20,
         children: [
-          dashboardTile(
-            context,
-            Icons.warning,
-            'Panic Button',
-            Colors.red,
-            PanicScreen(),
-          ),
-          dashboardTile(
-            context,
-            Icons.build,
-            'Report Maintenance',
-            Colors.orange,
-            MaintenanceScreen(),
-          ),
-          dashboardTile(
-            context,
-            Icons.admin_panel_settings,
-            'Admin Tickets',
-            Colors.blue,
-            AdminScreen(),
-          ),
+          dashboard(context, 'PANIC', Icons.warning, PanicScreen()),
+          dashboard(context, 'MAINTENANCE', Icons.build, MaintenanceScreen()),
+          if (role == UserRole.admin)
+            dashboard(context, 'ADMIN', Icons.admin_panel_settings,
+                AdminDashboard()),
         ],
       ),
     );
   }
 
-  Widget dashboardTile(
-    BuildContext context,
-    IconData icon,
-    String title,
-    Color color,
-    Widget screen,
-  ) {
+  Widget dashboard(
+      BuildContext c, String t, IconData i, Widget s) {
     return InkWell(
-      onTap: () => Navigator.push(
-        context,
-        MaterialPageRoute(builder: (_) => screen),
-      ),
+      onTap: () => Navigator.push(c, MaterialPageRoute(builder: (_) => s)),
       child: Card(
         elevation: 6,
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(icon, size: 50, color: color),
-            SizedBox(height: 10),
-            Text(title, textAlign: TextAlign.center),
-          ],
+        child: Center(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [Icon(i, size: 40), Text(t)],
+          ),
         ),
       ),
     );

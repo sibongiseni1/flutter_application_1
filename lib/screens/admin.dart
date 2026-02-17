@@ -1,49 +1,59 @@
 import 'package:flutter/material.dart';
-import 'package:shared_preferences/shared_preferences.dart';
-import 'dart:convert';
+import '../services/storage_service.dart';
 import '../models/ticket.dart';
 
-class AdminScreen extends StatefulWidget {
+class AdminDashboard extends StatefulWidget {
   @override
-  State<AdminScreen> createState() => _AdminScreenState();
+  State<AdminDashboard> createState() => _AdminDashboardState();
 }
 
-class _AdminScreenState extends State<AdminScreen> {
+class _AdminDashboardState extends State<AdminDashboard> {
+  final storage = StorageService();
   List<Ticket> tickets = [];
 
   @override
   void initState() {
+    load();
     super.initState();
-    loadTickets();
   }
 
-  Future<void> loadTickets() async {
-    final prefs = await SharedPreferences.getInstance();
-    final data = prefs.getString('tickets');
-    if (data != null) {
-      setState(() {
-        tickets = (jsonDecode(data) as List)
-            .map((e) => Ticket.fromJson(e))
-            .toList();
-      });
-    }
+  Future<void> load() async {
+    tickets = await storage.getTickets();
+    setState(() {});
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext c) {
+    final open = tickets.where((t) => t.status == 'Open').length;
+
     return Scaffold(
-      appBar: AppBar(title: Text('Admin Tickets')),
-      body: ListView.builder(
-        itemCount: tickets.length,
-        itemBuilder: (_, i) {
-          final t = tickets[i];
-          return Card(
-            child: ListTile(
-              title: Text(t.description),
-              subtitle: Text('${t.location} • ${t.status}'),
+      appBar: AppBar(title: Text('Admin Dashboard')),
+      body: Column(
+        children: [
+          ListTile(title: Text('Total Tickets'), trailing: Text('${tickets.length}')),
+          ListTile(title: Text('Open Tickets'), trailing: Text('$open')),
+          Expanded(
+            child: ListView.builder(
+              itemCount: tickets.length,
+              itemBuilder: (_, i) {
+                final t = tickets[i];
+                return Card(
+                  child: ListTile(
+                    title: Text(t.description),
+                    subtitle: Text('${t.location} • ${t.status}'),
+                    trailing: IconButton(
+                      icon: Icon(Icons.check),
+                      onPressed: () async {
+                        await storage.updateTicketStatus(t.id, 'Closed');
+                        load();
+                      },
+                    ),
+                  ),
+                );
+              },
             ),
-          );
-        },
+          )
+        ],
       ),
     );
   }

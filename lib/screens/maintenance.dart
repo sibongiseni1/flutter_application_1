@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
-import 'package:shared_preferences/shared_preferences.dart';
-import 'dart:convert';
+import 'package:geolocator/geolocator.dart';
 import '../models/ticket.dart';
+import '../services/storage_service.dart';
 
 class MaintenanceScreen extends StatefulWidget {
   @override
@@ -9,38 +9,39 @@ class MaintenanceScreen extends StatefulWidget {
 }
 
 class _MaintenanceScreenState extends State<MaintenanceScreen> {
-  final descCtrl = TextEditingController();
-  final locCtrl = TextEditingController();
+  final desc = TextEditingController();
+  final loc = TextEditingController();
+  final storage = StorageService();
 
-  Future<void> submitTicket() async {
-    final prefs = await SharedPreferences.getInstance();
-    final existing = prefs.getString('tickets');
-    List tickets = existing == null ? [] : jsonDecode(existing);
-
-    tickets.add(Ticket(
-      type: 'Maintenance',
-      description: descCtrl.text,
-      location: locCtrl.text,
-      status: 'Open',
-      date: DateTime.now().toString(),
-    ).toJson());
-
-    prefs.setString('tickets', jsonEncode(tickets));
+  Future<void> submit() async {
+    final p = await Geolocator.getCurrentPosition();
+    await storage.saveTicket(
+      Ticket(
+        id: DateTime.now().millisecondsSinceEpoch.toString(),
+        type: 'Maintenance',
+        description: desc.text,
+        location: loc.text,
+        status: 'Open',
+        date: DateTime.now().toString(),
+        latitude: p.latitude,
+        longitude: p.longitude,
+      ),
+    );
     Navigator.pop(context);
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext c) {
     return Scaffold(
-      appBar: AppBar(title: Text('Report Maintenance')),
+      appBar: AppBar(title: Text('Maintenance')),
       body: Padding(
-        padding: const EdgeInsets.all(16),
+        padding: EdgeInsets.all(16),
         child: Column(
           children: [
-            TextField(controller: descCtrl, decoration: InputDecoration(labelText: 'Issue')),
-            TextField(controller: locCtrl, decoration: InputDecoration(labelText: 'Location')),
+            TextField(controller: desc, decoration: InputDecoration(labelText: 'Issue')),
+            TextField(controller: loc, decoration: InputDecoration(labelText: 'Location')),
             SizedBox(height: 20),
-            ElevatedButton(onPressed: submitTicket, child: Text('Submit')),
+            ElevatedButton(onPressed: submit, child: Text('Submit Ticket')),
           ],
         ),
       ),
